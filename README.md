@@ -1,11 +1,11 @@
 # handyman
 
-A learning project about analysing and automating network traffic, using mitmproxy and libcurl.
+A learning project about analysing and automating network traffic, using mitmproxy and Rust.
 
 | Directory                      | Description                                                                 |
 |--------------------------------|-----------------------------------------------------------------------------|
 | [`test_server/`](test_server/) | Flask CTF: 20 exercises with flags and progress tracking (pages in Polish)  |
-| [`handyman/`](handyman/)       | C++ program that automates solving the exercises with libcurl                 |
+| [`handyman/`](handyman/)       | Rust program that automates solving the exercises with reqwest                |
 
 Setup details and troubleshooting are in the README of each directory.
 
@@ -31,15 +31,14 @@ The site is at http://127.0.0.1:5000. To run it on a Raspberry Pi, see [`test_se
 
 ### 3. Build and run handyman
 
-In a second terminal, from the repository root:
+In a second terminal, from the repository root (requires [Rust](https://www.rust-lang.org/tools/install)):
 
 ```bash
-cmake -S handyman -B handyman/build
-cmake --build handyman/build
-./handyman/build/handyman
+cd handyman
+cargo run
 ```
 
-Requirements and other build options: [`handyman/README.md`](handyman/README.md).
+More about the program and its tests: [`handyman/README.md`](handyman/README.md).
 
 ### 4. Inspect the traffic with mitmproxy (optional)
 

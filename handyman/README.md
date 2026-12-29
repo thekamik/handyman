@@ -1,95 +1,82 @@
 # handyman
 
-A C++ program that automates solving the [`test_server`](../test_server/) exercises with [libcurl](https://curl.se/libcurl/).
+A Rust program that automates solving the [`test_server`](../test_server/) exercises with [reqwest](https://docs.rs/reqwest).
 
 **Status:** the program downloads the main page of the test server and prints its HTML. It does not solve any exercises yet.
 
-The server address is set in `main.cpp`.
+The server address is set by `BASE_URL` in `src/main.rs`.
 
 ## Requirements
 
-- C++ compiler with C++20 support (GCC 11 or newer, or a recent Clang)
-- CMake 3.20 or newer
-- libcurl 7.85 or newer, with development headers
+Rust 1.88 or newer with Cargo: https://www.rust-lang.org/tools/install
 
-| System                         | Command                                                          |
-|--------------------------------|------------------------------------------------------------------|
-| Arch Linux                     | `sudo pacman -S --needed base-devel cmake curl`                  |
-| Debian, Ubuntu, Raspberry Pi OS | `sudo apt install build-essential cmake libcurl4-openssl-dev`   |
+Cargo downloads the libraries listed in `Cargo.toml` during the first build.
 
 ## Build and run
 
-From the repository root:
+From the `handyman/` directory:
 
 ```bash
-cmake -S handyman -B handyman/build      # configure, needed once
-cmake --build handyman/build             # compile, repeat after every code change
-./handyman/build/handyman
+cargo run              # build and run
+cargo build --release  # optimized program in target/release/handyman
 ```
-
-For debugging with gdb, configure with debug symbols:
-
-```bash
-cmake -S handyman -B handyman/build -DCMAKE_BUILD_TYPE=Debug
-```
-
-For a clean build, delete `handyman/build/` and configure again. To add a source file, list it in `add_executable` in `CMakeLists.txt`, or in `add_library` in `network/CMakeLists.txt` if it belongs to the library.
 
 ## Code structure
 
 ```
 handyman/
-├── CMakeLists.txt        # program, links the network library
-├── main.cpp              # program logic, does not use curl directly
-└── network/              # HTTP library built on libcurl
-    ├── CMakeLists.txt
-    ├── http.hpp          # public API: Session, Request, Response, Error
-    ├── http.cpp          # implementation, the only file that uses curl
-    └── tests/test_http.cpp
+├── Cargo.toml        # dependencies
+├── Cargo.lock        # exact dependency versions
+├── src/
+│   ├── main.rs       # the program
+│   ├── lib.rs        # shared code, used by the program and the tests
+│   └── session.rs    # Session: reqwest client with a base URL
+└── tests/session.rs
 ```
 
-## The network library
+## Sending requests
 
-A session keeps cookies, common headers and open connections between requests:
+A `Session` keeps cookies and open connections between requests:
 
-```cpp
-#include "network/http.hpp"
+```rust
+use handyman::Session;
 
-http::Session session("http://localhost:5000");
-session.set_header("User-Agent", "handyman/1.0");
+let session = Session::new("http://localhost:5000")?;
 
-http::Response response = session.post_form("/flags", {{"flag", "handyman{...}"}});
-std::cout << response.status << "\n" << response.body << "\n";
+// GET with an extra header
+let response = session.get("/exercise0/echo").header("X-Test", "1").send()?;
+println!("{}", response.status());
+println!("{:?}", response.headers().get("Content-Type"));
+println!("{}", response.text()?);
 
-if (auto type = response.header("Content-Type")) {
-    std::cout << *type << "\n";
-}
+// POST with a form; use .json(...) for JSON
+session.post("/flags").form(&[("flag", "handyman{...}")]).send()?;
 ```
 
-Other methods, extra headers and custom bodies go through `request`:
+- `send()` returns an error only when there is no response, e.g. no connection or a timeout. Statuses such as 403 and 404 are normal responses.
+- Redirects are not followed by default, so every step can be inspected.
+- The time limit is 10 seconds. Change it for one request with `.timeout(...)`.
+- Only `http://` addresses work. For HTTPS, add a TLS feature such as `rustls` to `reqwest` in `Cargo.toml`.
 
-```cpp
-session.request({.method = "PUT", .path = "/exercise0/echo", .headers = {{"X-Test", "1"}}, .body = "abc"});
+To change the settings of a whole session, start from the default ones:
+
+```rust
+let builder = Session::client_builder().redirect(reqwest::redirect::Policy::limited(10));
+let session = Session::with_client("http://localhost:5000", builder)?;
 ```
-
-- `http::Error` is thrown when there is no response, e.g. no connection or a timeout. Statuses such as 403 and 404 are normal responses; `response.ok()` is true for 2xx.
-- Redirects are not followed by default, so every step can be inspected. Turn them on with `session.follow_redirects(true)`.
-- The time limit is 10 seconds. Change it with `session.set_timeout(2s)` (needs `using namespace std::chrono_literals`).
-
-The whole API is described in [`network/http.hpp`](network/http.hpp).
 
 ## Tests
 
-The tests use the debug endpoints (`/exercise0/`) of the test server, so start it first. They do not change exercise progress.
+The tests use the debug endpoints (`/exercise0/`) of the test server, so start it first. Without it they fail. They do not change exercise progress.
 
 ```bash
-ctest --test-dir handyman/build --output-on-failure
+cargo test
 ```
 
-If the server is not running, the test is reported as skipped. To use another address:
+To use another address:
 
 ```bash
-TEST_SERVER_URL=http://<Pi-IP>:8000 ctest --test-dir handyman/build --output-on-failure
+TEST_SERVER_URL=http://<Pi-IP>:8000 cargo test
 ```
 
 ## Working with the test server
@@ -100,15 +87,10 @@ Exercises open one at a time. To unlock the next one, submit the flag on the `/f
 
 ## Viewing requests in mitmproxy
 
-libcurl reads the proxy address from the `http_proxy` environment variable, so no code change is needed. With mitmproxy listening on port 8080:
+reqwest reads the proxy address from the `http_proxy` environment variable, so no code change is needed. With mitmproxy listening on port 8080:
 
 ```bash
-http_proxy=http://127.0.0.1:8080 ./handyman/build/handyman
+http_proxy=http://127.0.0.1:8080 cargo run
 ```
 
 If requests do not show up, check that `no_proxy` does not contain `localhost`.
-
-## Documentation
-
-- [libcurl tutorial](https://curl.se/libcurl/c/libcurl-tutorial.html)
-- [curl_easy_setopt options](https://curl.se/libcurl/c/curl_easy_setopt.html)

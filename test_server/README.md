@@ -66,7 +66,7 @@ If the site works but the mitmproxy list stays empty in regular mode, the browse
 
 ## Debug endpoints (exercise 0)
 
-`/exercise0/` helps to test HTTP clients. It is always open and does not count towards progress. The tests of the [`network` library](../handyman/README.md#tests) use it.
+`/exercise0/` helps to test HTTP clients. It is always open and does not count towards progress. The [tests of the `handyman` program](../handyman/README.md#tests) use it.
 
 | Address                           | Response                                                      |
 |-----------------------------------|---------------------------------------------------------------|
