@@ -11,3 +11,6 @@ __pycache__/
 
 # Flask instance folder: secret key for flags and progress database
 instance/
+
+# CMake build output
+handyman/build/
