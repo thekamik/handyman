@@ -1,14 +1,14 @@
 # handyman
 
-A C program that automates solving the [`test_server`](../test_server/) exercises with [libcurl](https://curl.se/libcurl/).
+A C++ program that automates solving the [`test_server`](../test_server/) exercises with [libcurl](https://curl.se/libcurl/).
 
 **Status:** the program downloads the main page of the test server and prints its HTML. It does not solve any exercises yet.
 
-The server address is set by `BASE_URL` in `main.c`.
+The server address is set in `main.cpp`.
 
 ## Requirements
 
-- C compiler with C17 support (GCC or Clang)
+- C++ compiler with C++20 support (GCC 11 or newer, or a recent Clang)
 - CMake 3.20 or newer
 - libcurl 7.85 or newer, with development headers
 
@@ -40,43 +40,43 @@ For a clean build, delete `handyman/build/` and configure again. To add a source
 ```
 handyman/
 ├── CMakeLists.txt        # program, links the network library
-├── main.c                # program logic, does not use curl directly
+├── main.cpp              # program logic, does not use curl directly
 └── network/              # HTTP library built on libcurl
     ├── CMakeLists.txt
-    ├── http.h            # public API: session, requests, response
-    ├── http.c
-    ├── buffer.h, buffer.c  # internal: growing memory buffer
-    └── tests/test_http.c
+    ├── http.hpp          # public API: Session, Request, Response, Error
+    ├── http.cpp          # implementation, the only file that uses curl
+    └── tests/test_http.cpp
 ```
 
 ## The network library
 
 A session keeps cookies, common headers and open connections between requests:
 
-```c
-#include "network/http.h"
+```cpp
+#include "network/http.hpp"
 
-HttpSession *s = http_session_new("http://localhost:5000");
-http_session_set_header(s, "User-Agent", "handyman/1.0");
+http::Session session("http://localhost:5000");
+session.set_header("User-Agent", "handyman/1.0");
 
-HttpResponse *r = http_post_form(s, "/flags", (HttpField[]){{"flag", "handyman{...}"}, {0}});
-if (r) {
-    const char *type = http_response_header(r, "Content-Type");
-    printf("%ld %s\n%s\n", r->status, type ? type : "-", r->body);
-} else {
-    fprintf(stderr, "%s\n", http_session_error(s));
+http::Response response = session.post_form("/flags", {{"flag", "handyman{...}"}});
+std::cout << response.status << "\n" << response.body << "\n";
+
+if (auto type = response.header("Content-Type")) {
+    std::cout << *type << "\n";
 }
-
-http_response_free(r);
-http_session_free(s);
 ```
 
-- Requests: `http_get`, `http_post_form`, `http_post_json`, and `http_request` for other methods, extra headers or a custom body.
-- `NULL` means there was no response, e.g. no connection or a timeout. Statuses such as 403 and 404 are normal responses.
-- Redirects are not followed by default, so every step can be inspected. Turn them on with `http_session_follow_redirects(s, true)`.
-- The time limit is 10 seconds; change it with `http_session_set_timeout`.
+Other methods, extra headers and custom bodies go through `request`:
 
-All functions are described in [`network/http.h`](network/http.h).
+```cpp
+session.request({.method = "PUT", .path = "/exercise0/echo", .headers = {{"X-Test", "1"}}, .body = "abc"});
+```
+
+- `http::Error` is thrown when there is no response, e.g. no connection or a timeout. Statuses such as 403 and 404 are normal responses; `response.ok()` is true for 2xx.
+- Redirects are not followed by default, so every step can be inspected. Turn them on with `session.follow_redirects(true)`.
+- The time limit is 10 seconds. Change it with `session.set_timeout(2s)` (needs `using namespace std::chrono_literals`).
+
+The whole API is described in [`network/http.hpp`](network/http.hpp).
 
 ## Tests
 

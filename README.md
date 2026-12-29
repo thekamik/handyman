@@ -5,7 +5,7 @@ A learning project about analysing and automating network traffic, using mitmpro
 | Directory                      | Description                                                                 |
 |--------------------------------|-----------------------------------------------------------------------------|
 | [`test_server/`](test_server/) | Flask CTF: 20 exercises with flags and progress tracking (pages in Polish)  |
-| [`handyman/`](handyman/)       | C program that automates solving the exercises with libcurl                 |
+| [`handyman/`](handyman/)       | C++ program that automates solving the exercises with libcurl                 |
 
 Setup details and troubleshooting are in the README of each directory.
 
