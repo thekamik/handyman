@@ -7,9 +7,12 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 # Lets editors (clangd, VS Code) find include paths
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# System libcurl (Arch: package "curl")
-find_package(CURL REQUIRED)
+add_compile_options(-Wall -Wextra)
+
+# Enables ctest and the BUILD_TESTING option
+include(CTest)
+
+add_subdirectory(network)
 
 add_executable(handyman main.c)
-target_compile_options(handyman PRIVATE -Wall -Wextra)
-target_link_libraries(handyman PRIVATE CURL::libcurl)
+target_link_libraries(handyman PRIVATE network)

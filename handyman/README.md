@@ -10,7 +10,7 @@ The server address is set by `BASE_URL` in `main.c`.
 
 - C compiler with C17 support (GCC or Clang)
 - CMake 3.20 or newer
-- libcurl with development headers
+- libcurl 7.85 or newer, with development headers
 
 | System                         | Command                                                          |
 |--------------------------------|------------------------------------------------------------------|
@@ -33,7 +33,64 @@ For debugging with gdb, configure with debug symbols:
 cmake -S handyman -B handyman/build -DCMAKE_BUILD_TYPE=Debug
 ```
 
-For a clean build, delete `handyman/build/` and configure again. To add a source file, list it in `add_executable` in `CMakeLists.txt`.
+For a clean build, delete `handyman/build/` and configure again. To add a source file, list it in `add_executable` in `CMakeLists.txt`, or in `add_library` in `network/CMakeLists.txt` if it belongs to the library.
+
+## Code structure
+
+```
+handyman/
+├── CMakeLists.txt        # program, links the network library
+├── main.c                # program logic, does not use curl directly
+└── network/              # HTTP library built on libcurl
+    ├── CMakeLists.txt
+    ├── http.h            # public API: session, requests, response
+    ├── http.c
+    ├── buffer.h, buffer.c  # internal: growing memory buffer
+    └── tests/test_http.c
+```
+
+## The network library
+
+A session keeps cookies, common headers and open connections between requests:
+
+```c
+#include "network/http.h"
+
+HttpSession *s = http_session_new("http://localhost:5000");
+http_session_set_header(s, "User-Agent", "handyman/1.0");
+
+HttpResponse *r = http_post_form(s, "/flags", (HttpField[]){{"flag", "handyman{...}"}, {0}});
+if (r) {
+    const char *type = http_response_header(r, "Content-Type");
+    printf("%ld %s\n%s\n", r->status, type ? type : "-", r->body);
+} else {
+    fprintf(stderr, "%s\n", http_session_error(s));
+}
+
+http_response_free(r);
+http_session_free(s);
+```
+
+- Requests: `http_get`, `http_post_form`, `http_post_json`, and `http_request` for other methods, extra headers or a custom body.
+- `NULL` means there was no response, e.g. no connection or a timeout. Statuses such as 403 and 404 are normal responses.
+- Redirects are not followed by default, so every step can be inspected. Turn them on with `http_session_follow_redirects(s, true)`.
+- The time limit is 10 seconds; change it with `http_session_set_timeout`.
+
+All functions are described in [`network/http.h`](network/http.h).
+
+## Tests
+
+The tests use the debug endpoints (`/exercise0/`) of the test server, so start it first. They do not change exercise progress.
+
+```bash
+ctest --test-dir handyman/build --output-on-failure
+```
+
+If the server is not running, the test is reported as skipped. To use another address:
+
+```bash
+TEST_SERVER_URL=http://<Pi-IP>:8000 ctest --test-dir handyman/build --output-on-failure
+```
 
 ## Working with the test server
 
