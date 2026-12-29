@@ -7,6 +7,7 @@ A Flask application with exercises for learning how to analyse HTTP traffic. Eac
 | `/`           | list of exercises             |
 | `/flags`      | submit flags and see progress |
 | `/exerciseN/` | exercise number N             |
+| `/exercise0/` | debug endpoints, no flag      |
 
 Exercise N opens once exercise N-1 is solved. To open all of them, set `LOCK_EXERCISES = False` in `app.py`.
 
@@ -62,6 +63,20 @@ mitmproxy --mode reverse:http://127.0.0.1:5000 --listen-host 127.0.0.1 --listen-
 If the server runs on a Pi, use `http://<Pi-IP>:8000` as the reverse target.
 
 If the site works but the mitmproxy list stays empty in regular mode, the browser is bypassing the proxy. Firefox does this for localhost: set `network.proxy.allow_hijacking_localhost` to `true` in `about:config`, or use reverse mode.
+
+## Debug endpoints (exercise 0)
+
+`/exercise0/` helps to test HTTP clients. It is always open and does not count towards progress. The tests of the [`network` library](../handyman/README.md#tests) use it.
+
+| Address                           | Response                                                      |
+|-----------------------------------|---------------------------------------------------------------|
+| `/exercise0/echo`                 | the received request as JSON (GET, POST, PUT, PATCH, DELETE)  |
+| `/exercise0/status/<code>`        | the given status code (200-599)                               |
+| `/exercise0/headers`              | a custom header and a header repeated twice                   |
+| `/exercise0/cookies/set?name=val` | sets a cookie for every query parameter                       |
+| `/exercise0/redirect/<count>`     | the given number of redirects (up to 20), ending at `/echo`   |
+| `/exercise0/delay/<ms>`           | an answer after the given time (up to 5000 ms)                |
+| `/exercise0/bytes/<count>`        | the given number of binary bytes (up to 1 MiB)                |
 
 ## Flags and progress
 

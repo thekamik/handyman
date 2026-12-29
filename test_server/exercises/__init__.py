@@ -1,7 +1,7 @@
 """Exercises: every subfolder named exerciseN is one exercise, found and loaded automatically.
 
 Each exercise package must define:
-    NUMBER    its position in the course (1 = easiest)
+    NUMBER    its position in the course (1 = easiest, 0 = debug tool, not counted in progress)
     TITLE     short name shown in the list
     CATEGORY  skill it trains (obserwacja, filtrowanie, edycja, replay...)
     bp        a Flask Blueprint with url_prefix="/exerciseN"

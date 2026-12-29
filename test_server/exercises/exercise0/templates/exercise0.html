@@ -1,0 +1,21 @@
+{% extends "exercise_base.html" %}
+
+{% block task %}
+  <p>
+    To nie jest zadanie, tylko narzędzie: adresy do sprawdzania klientów HTTP i ustawień proxy.
+    Nie ma tu flagi, a strona nie liczy się do postępu.
+  </p>
+{% endblock %}
+
+{% block body %}
+  <table>
+    <tr><th>Adres</th><th>Co robi</th></tr>
+    <tr><td><a href="/exercise0/echo?a=1"><code>/exercise0/echo</code></a></td><td>opisuje otrzymane żądanie w JSON (GET, POST, PUT, PATCH, DELETE)</td></tr>
+    <tr><td><a href="/exercise0/status/404"><code>/exercise0/status/404</code></a></td><td>odpowiada podanym kodem (200–599)</td></tr>
+    <tr><td><a href="/exercise0/headers"><code>/exercise0/headers</code></a></td><td>odpowiedź z własnym nagłówkiem i nagłówkiem powtórzonym dwa razy</td></tr>
+    <tr><td><a href="/exercise0/cookies/set?color=red"><code>/exercise0/cookies/set?color=red</code></a></td><td>ustawia ciasteczka z parametrów adresu</td></tr>
+    <tr><td><a href="/exercise0/redirect/3"><code>/exercise0/redirect/3</code></a></td><td>przekierowuje podaną liczbę razy (do 20), na końcu <code>/echo</code></td></tr>
+    <tr><td><a href="/exercise0/delay/1000"><code>/exercise0/delay/1000</code></a></td><td>odpowiada po podanej liczbie milisekund (do 5000)</td></tr>
+    <tr><td><a href="/exercise0/bytes/1024"><code>/exercise0/bytes/1024</code></a></td><td>podana liczba bajtów binarnych (do 1 MiB)</td></tr>
+  </table>
+{% endblock %}

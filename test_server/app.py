@@ -22,7 +22,8 @@ def create_app() -> Flask:
     app = Flask(__name__, instance_path=str(Path(__file__).parent / "instance"))
 
     exercises = load_exercises()
-    app.config["EXERCISES"] = exercises
+    # Exercise 0 is a debug tool without a flag: reachable, but not part of the course or progress
+    app.config["EXERCISES"] = [exercise for exercise in exercises if exercise.NUMBER > 0]
 
     app.register_blueprint(core_bp)
     for exercise in exercises:
