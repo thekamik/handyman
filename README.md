@@ -1,67 +1,52 @@
 # handyman
 
-Projekt do nauki automatyzacji i analizy ruchu sieciowego w Pythonie, z użyciem `requests` i `mitmproxy`.
+A learning project about analysing and automating network traffic, using mitmproxy and libcurl.
 
-## Projekty
+| Directory                      | Description                                                                 |
+|--------------------------------|-----------------------------------------------------------------------------|
+| [`test_server/`](test_server/) | Flask CTF: 20 exercises with flags and progress tracking (pages in Polish)  |
+| [`handyman/`](handyman/)       | C program that automates solving the exercises with libcurl                 |
 
-| Katalog                         | Opis                                                                  |
-|---------------------------------|-----------------------------------------------------------------------|
-| [`test_server/`](test_server/)  | CTF w Flasku: zadania do nauki mitmproxy, z flagami i śledzeniem postępu |
-| [`proxy/`](proxy/)              | manual mitmproxy: podgląd, przechwytywanie i modyfikowanie ruchu do serwera testowego |
+Setup details and troubleshooting are in the README of each directory.
 
-Każdy projekt ma własne środowisko wirtualne (`.venv`) i własny plik `requirements.txt`. Instrukcje uruchomienia znajdziesz w README każdego katalogu.
+## Quick start
 
-## Szybki start
-
-### 1. Instalacja (jednorazowo)
+### 1. Get the code
 
 ```bash
-git clone <adres-repozytorium> handyman
+git clone <repository-url> handyman
 cd handyman
-
-# Serwer z zadaniami
-python3 -m venv test_server/.venv
-test_server/.venv/bin/pip install -r test_server/requirements.txt
-
-# mitmproxy (tylko na komputerze, z którego rozwiązujesz zadania)
-python3 -m venv proxy/.venv
-proxy/.venv/bin/pip install -r proxy/requirements.txt
 ```
 
-Po każdym `git pull` uruchom polecenia `pip install` jeszcze raz, bo mogły dojść nowe zależności.
-
-### 2a. Serwer lokalnie (na tym samym komputerze)
+### 2. Start the test server
 
 ```bash
 cd test_server
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 .venv/bin/flask --app app run --debug
 ```
 
-Strona: http://127.0.0.1:5000. Z `--debug` serwer przeładowuje się po każdej zmianie w kodzie.
+The site is at http://127.0.0.1:5000. To run it on a Raspberry Pi, see [`test_server/README.md`](test_server/README.md).
 
-### 2b. Serwer na Raspberry Pi (dostęp z sieci LAN)
+### 3. Build and run handyman
 
-Na Pi, po instalacji z kroku 1:
-
-```bash
-cd handyman/test_server
-.venv/bin/flask --app app run --host 0.0.0.0 --port 8000
-```
-
-Strona: `http://<IP-Pi>:8000` (adres sprawdzisz na Pi poleceniem `hostname -I`). Na Pi nie używaj `--debug`, bo pozwala on uruchomić kod Pythona ze strony błędu. Rozwiązywanie problemów z połączeniem: [`test_server/README.md`](test_server/README.md).
-
-### 3. Proxy
-
-W osobnym terminalu, na komputerze z przeglądarką:
+In a second terminal, from the repository root:
 
 ```bash
-cd proxy
-.venv/bin/mitmproxy --listen-host 127.0.0.1 --listen-port 8080
+cmake -S handyman -B handyman/build
+cmake --build handyman/build
+./handyman/build/handyman
 ```
 
-W przeglądarce ustaw proxy HTTP `127.0.0.1`, port `8080`, i otwórz adres serwera z kroku 2a lub 2b. Tryb bez ustawiania proxy w przeglądarce (reverse) i obsługa mitmproxy: [`proxy/README.md`](proxy/README.md).
+Requirements and other build options: [`handyman/README.md`](handyman/README.md).
 
-### Przydatne
+### 4. Inspect the traffic with mitmproxy (optional)
 
-- Zadania otwierają się po kolei. `LOCK_EXERCISES = False` w [`test_server/app.py`](test_server/app.py) odblokowuje wszystkie.
-- Postęp zerujesz na stronie `/flags`.
+Install mitmproxy (Arch Linux: `sudo pacman -S mitmproxy`, elsewhere: `pipx install mitmproxy`) and start it:
+
+```bash
+mitmproxy --listen-host 127.0.0.1 --listen-port 8080
+```
+
+Then set the HTTP proxy in your browser to `127.0.0.1`, port `8080`, and open the test server.

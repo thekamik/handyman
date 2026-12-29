@@ -1,16 +1,16 @@
 # test_server: handyman CTF
 
-Aplikacja w Flasku z zadaniami do nauki mitmproxy. Każde zadanie ukrywa flagę `handyman{...}`, którą znajdziesz tylko w ruchu przechodzącym przez proxy. Zadania są ułożone od najłatwiejszego.
+A Flask application with exercises for learning how to analyse HTTP traffic. Each exercise hides a flag, `handyman{...}`, which is found in the traffic rather than on the page itself. Exercises are ordered from easiest to hardest. The pages are in Polish.
 
-| Adres            | Co to jest                                  |
-|------------------|---------------------------------------------|
-| `/`              | lista zadań                                 |
-| `/flags`         | wklejanie flag i postęp                     |
-| `/exerciseN/`    | zadanie numer N                             |
+| Address       | Purpose                       |
+|---------------|-------------------------------|
+| `/`           | list of exercises             |
+| `/flags`      | submit flags and see progress |
+| `/exerciseN/` | exercise number N             |
 
-Zadanie N otwiera się po rozwiązaniu zadania N-1. Blokadę wyłącza `LOCK_EXERCISES = False` w `app.py`.
+Exercise N opens once exercise N-1 is solved. To open all of them, set `LOCK_EXERCISES = False` in `app.py`.
 
-## Instalacja (jednorazowo)
+## Installation
 
 ```bash
 cd test_server
@@ -18,46 +18,59 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Po pobraniu nowej wersji repozytorium (`git pull`) uruchom ostatnie polecenie jeszcze raz, bo mogły dojść nowe zależności (np. `flask-sock` dla zadania z WebSocket).
+Run the last command again after every `git pull`, in case dependencies have changed.
 
-## Uruchomienie lokalnie (podczas pracy nad kodem)
+## Running locally
 
 ```bash
 cd test_server
 .venv/bin/flask --app app run --debug
 ```
 
-Strona będzie pod adresem http://127.0.0.1:5000. Z `--debug` serwer sam się przeładowuje po każdej zmianie w kodzie i pokazuje szczegóły błędów.
+The site is at http://127.0.0.1:5000. With `--debug` the server reloads after every code change and shows error details.
 
-## Uruchomienie na Raspberry Pi (dostęp z sieci LAN)
+## Running on a Raspberry Pi (LAN access)
 
 ```bash
 cd test_server
 .venv/bin/flask --app app run --host 0.0.0.0 --port 8000
 ```
 
-- `--host 0.0.0.0` oznacza nasłuch na wszystkich interfejsach Pi (Wi-Fi, kabel, localhost). Bez tej opcji Flask nasłuchuje tylko na `127.0.0.1` i strona nie jest widoczna z sieci.
-- Z innego komputera wejdź na `http://<IP-Pi>:8000`. Adres Pi sprawdzisz poleceniem `hostname -I`. Zwykle działa też `http://raspberrypi.local:8000`.
-- Na Pi nie używaj `--debug`: tryb debug pozwala uruchomić kod Pythona z poziomu strony błędu.
+- `--host 0.0.0.0` listens on all network interfaces. Without it Flask listens only on `127.0.0.1` and other computers cannot connect.
+- From another computer, open `http://<Pi-IP>:8000`. Run `hostname -I` on the Pi to find its address. `http://raspberrypi.local:8000` usually works too.
+- Do not use `--debug` on the Pi: debug mode allows running Python code from the error page.
+- Reserve a fixed IP address for the Pi in your router's DHCP settings, so the address does not change after a restart.
 
-### Jeśli strona nie otwiera się z innego komputera
+If the site does not open from another computer:
 
-1. Sprawdź, czy serwer uruchomiłeś z `--host 0.0.0.0`.
-2. Jeśli na Pi działa firewall, otwórz port: `sudo ufw allow 8000/tcp`.
-3. Sprawdź, czy oba urządzenia są w tej samej sieci.
+1. Check that the server was started with `--host 0.0.0.0`.
+2. If the Pi runs a firewall, open the port: `sudo ufw allow 8000/tcp`.
+3. Check that both devices are on the same network.
 
-### Warto ustawić
+## Viewing traffic with mitmproxy
 
-Zarezerwuj stały adres IP dla Pi w ustawieniach DHCP routera. Wtedy adres się nie zmieni po restarcie.
+Install mitmproxy on the computer you solve the exercises from (Arch Linux: `sudo pacman -S mitmproxy`, elsewhere: `pipx install mitmproxy`). There are two ways to route traffic through it:
 
-## Postęp i flagi
+```bash
+# Regular mode: set the browser's HTTP proxy to 127.0.0.1:8080, then open the server's address
+mitmproxy --listen-host 127.0.0.1 --listen-port 8080
 
-Przy pierwszym uruchomieniu Flask tworzy katalog `instance/` (nie trafia do gita):
+# Reverse mode: no browser setup, open http://127.0.0.1:8080
+mitmproxy --mode reverse:http://127.0.0.1:5000 --listen-host 127.0.0.1 --listen-port 8080
+```
 
-- `secret.key`: losowy klucz, z którego liczone są flagi. Dzięki temu flag nie widać w kodzie źródłowym. Usunięcie pliku zmienia wszystkie flagi.
-- `progress.db`: baza SQLite z rozwiązanymi zadaniami. Postęp zerujesz przyciskiem na stronie `/flags` albo usuwając ten plik.
+If the server runs on a Pi, use `http://<Pi-IP>:8000` as the reverse target.
 
-## Struktura kodu
+If the site works but the mitmproxy list stays empty in regular mode, the browser is bypassing the proxy. Firefox does this for localhost: set `network.proxy.allow_hijacking_localhost` to `true` in `about:config`, or use reverse mode.
+
+## Flags and progress
+
+On first use the application creates files in `instance/`, which is not tracked by git:
+
+- `secret.key`: random key the flags are computed from, so the source code does not reveal them. Deleting it changes every flag.
+- `progress.db`: SQLite database of solved exercises. Reset it with the button on `/flags` or by deleting the file.
+
+## Code structure
 
 ```
 test_server/
@@ -67,13 +80,10 @@ test_server/
 │   ├── __init__.py        # finds every exerciseN folder automatically
 │   └── exercise1/
 │       ├── __init__.py    # NUMBER, TITLE, CATEGORY, routes (Blueprint)
+│       ├── README.md      # theory behind the exercise (exercises 1-11, in Polish)
 │       └── templates/exercise1.html
 ├── templates/             # shared layout, landing page, flags page, exercise_base.html
 └── static/                # style.css, logo.png
 ```
 
-Nowe zadanie: skopiuj folder istniejącego zadania, zmień nazwę folderu i pliku szablonu, a w `__init__.py` zmień `NUMBER`, `TITLE` i `CATEGORY`. Aplikacja znajdzie je sama.
-
-## Podgląd ruchu przez proxy
-
-Układ do testów: przeglądarka → mitmproxy na laptopie → serwer na Pi. Instrukcja: [`proxy/README.md`](../proxy/README.md).
+To add an exercise, copy an existing exercise folder, rename the folder and its template, and change `NUMBER`, `TITLE` and `CATEGORY` in `__init__.py`. The application finds it automatically.
