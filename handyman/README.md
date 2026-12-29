@@ -2,7 +2,9 @@
 
 A C program that automates solving the [`test_server`](../test_server/) exercises with [libcurl](https://curl.se/libcurl/).
 
-**Status:** the build is set up and links libcurl. `main.c` is still a placeholder and sends no requests yet.
+**Status:** the program downloads the main page of the test server and prints its HTML. It does not solve any exercises yet.
+
+The server address is set by `BASE_URL` in `main.c`.
 
 ## Requirements
 
