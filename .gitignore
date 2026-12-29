@@ -1,5 +1,6 @@
 # Virtual environments (one per project)
 .venv/
+venv/
 ./pagevenv/
 
 # Python bytecode cache
@@ -13,4 +14,4 @@ __pycache__/
 instance/
 
 # CMake build output
-handyman/build/
+build/
